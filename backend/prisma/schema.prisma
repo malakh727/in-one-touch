@@ -1,0 +1,31 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Device {
+  id         Int             @id @default(autoincrement())
+  name       String
+  location   String
+  status     String
+  createdAt  DateTime        @default(now())
+  readings   DeviceReading[]
+
+  @@map("devices")
+}
+
+model DeviceReading {
+  id         Int      @id @default(autoincrement())
+  deviceId   Int
+  timestamp  DateTime
+  value      Float
+  metricType String
+  device     Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, timestamp])
+  @@map("device_readings")
+}
