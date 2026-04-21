@@ -2,47 +2,83 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── light mode ─────────────────────────────────────────────── */
 :root {
   color-scheme: light;
-  --page-bg: #f0eee9;
-  --panel-bg: rgba(255, 255, 255, 0.88);
-  --panel-border: rgba(118, 102, 76, 0.18);
-  --text-main: #191919;
-  --text-soft: #7d7363;
-  --accent: #6ea383;
-  --alert: #c86a4a;
-  --grid-line: rgba(118, 102, 76, 0.12);
+  --bg: #f2efe8;
+  --bg-panel: #ffffff;
+  --bg-subtle: #faf7f1;
+  --border: #d6d1c4;
+  --border-soft: rgba(118, 102, 76, 0.14);
+  --text: #1a1a1a;
+  --text-soft: #8a7e6a;
+  --text-faint: #c4b89e;
+  --sidebar-bg: #ffffff;
+  --sidebar-border: #e8e3d8;
+  --nav-active-bg: #edf5f0;
 }
 
-html,
-body,
-#root {
+/* ── dark mode ──────────────────────────────────────────────── */
+html.dark {
+  color-scheme: dark;
+  --bg: #0f0e0c;
+  --bg-panel: #1b1a17;
+  --bg-subtle: #201e1b;
+  --border: #2d2b26;
+  --border-soft: rgba(200, 190, 170, 0.08);
+  --text: #edeae1;
+  --text-soft: #7a7267;
+  --text-faint: #3e3c38;
+  --sidebar-bg: #161513;
+  --sidebar-border: #252320;
+  --nav-active-bg: #1f2e24;
+}
+
+html, body, #root {
   min-height: 100%;
 }
 
 body {
   margin: 0;
-  background:
-    radial-gradient(circle at top left, rgba(255, 255, 255, 0.85), transparent 32%),
-    linear-gradient(145deg, #f5f1e8 0%, #ece7db 48%, #f4f1ea 100%);
-  color: var(--text-main);
+  background-color: var(--bg);
+  color: var(--text);
   font-family: "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* warm gradient only in light mode */
+html:not(.dark) body {
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.8), transparent 30%),
+    linear-gradient(145deg, #f5f1e8 0%, #ece7db 50%, #f4f1ea 100%);
 }
 
 * {
   box-sizing: border-box;
 }
 
+/* ── shared component primitives ────────────────────────────── */
 @layer components {
   .panel {
-    @apply rounded-[28px] border p-5 backdrop-blur-sm;
-    background: var(--panel-bg);
-    border-color: var(--panel-border);
-    box-shadow: 0 20px 50px rgba(38, 32, 23, 0.08);
+    @apply rounded-lg border bg-c-panel;
+    border-color: var(--border);
   }
 
   .eyebrow {
     @apply font-mono text-[11px] uppercase tracking-[0.35em];
     color: var(--text-soft);
+  }
+
+  /* scrollbar — thin and themed */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 99px;
   }
 }

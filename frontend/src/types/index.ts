@@ -1,13 +1,15 @@
 export type DeviceStatus = "healthy" | "warning" | "critical" | "offline";
 
-export type MetricType = "temperature" | "humidity" | "co2" | "pm25";
+export type MetricType = "temperature" | "humidity" | "co2" | "pm25" | "battery";
 
 export interface Device {
   id: number;
+  code: string;
   name: string;
   location: string;
   status: DeviceStatus;
   createdAt: string;
+  battery: number;
 }
 
 export interface DeviceReading {
@@ -20,7 +22,9 @@ export interface DeviceReading {
 
 export interface AlertItem {
   id: number;
+  deviceName: string;
   label: string;
   detail: string;
   severity: "warning" | "critical";
+  minutesAgo: number;
 }
