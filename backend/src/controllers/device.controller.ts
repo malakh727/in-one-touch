@@ -1,34 +1,47 @@
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import { deviceService } from "../services/device.service";
 import { parseCreateDevice, parseCreateReading } from "../middleware/validators";
 
-export const listDevices = (_request: Request, response: Response) => {
-  response.json(deviceService.listDevices());
+export const listDevices = async (_request: Request, response: Response, next: NextFunction) => {
+  try {
+    response.json(await deviceService.listDevices());
+  } catch (err) {
+    next(err);
+  }
 };
 
-export const createDevice = (request: Request, response: Response) => {
-  const payload = parseCreateDevice(request.body);
-  const device = deviceService.createDevice(payload);
-
-  response.status(201).json(device);
+export const createDevice = async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    const payload = parseCreateDevice(request.body);
+    const device = await deviceService.createDevice(payload);
+    response.status(201).json(device);
+  } catch (err) {
+    next(err);
+  }
 };
 
-export const addDeviceReading = (request: Request, response: Response) => {
-  const deviceId = Number(request.params.id);
-  const payload = parseCreateReading(request.body);
-  const reading = deviceService.addReading(deviceId, payload);
-
-  response.status(201).json(reading);
+export const addDeviceReading = async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    const deviceId = Number(request.params.id);
+    const payload = parseCreateReading(request.body);
+    const reading = await deviceService.addReading(deviceId, payload);
+    response.status(201).json(reading);
+  } catch (err) {
+    next(err);
+  }
 };
 
-export const listDeviceReadings = (request: Request, response: Response) => {
-  const deviceId = Number(request.params.id);
-  const { from, to } = request.query;
-  const readings = deviceService.listReadings(
-    deviceId,
-    typeof from === "string" ? from : undefined,
-    typeof to === "string" ? to : undefined
-  );
-
-  response.json(readings);
+export const listDeviceReadings = async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    const deviceId = Number(request.params.id);
+    const { from, to } = request.query;
+    const readings = await deviceService.listReadings(
+      deviceId,
+      typeof from === "string" ? from : undefined,
+      typeof to === "string" ? to : undefined,
+    );
+    response.json(readings);
+  } catch (err) {
+    next(err);
+  }
 };

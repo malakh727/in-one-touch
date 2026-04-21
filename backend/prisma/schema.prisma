@@ -8,12 +8,14 @@ datasource db {
 }
 
 model Device {
-  id         Int             @id @default(autoincrement())
-  name       String
-  location   String
-  status     String
-  createdAt  DateTime        @default(now())
-  readings   DeviceReading[]
+  id        Int             @id @default(autoincrement())
+  code      String          @unique
+  name      String
+  location  String
+  status    String
+  battery   Int             @default(100)
+  createdAt DateTime        @default(now())
+  readings  DeviceReading[]
 
   @@map("devices")
 }

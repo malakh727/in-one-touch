@@ -4,9 +4,11 @@ export type MetricType = "temperature" | "humidity" | "co2" | "pm25";
 
 export interface Device {
   id: number;
+  code: string;
   name: string;
   location: string;
   status: DeviceStatus;
+  battery: number;
   createdAt: string;
 }
 
