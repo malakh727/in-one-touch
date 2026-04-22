@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { getDevices } from "../services/api";
-import { alerts } from "../services/mock-data";
+import { deriveAlerts, getDevices } from "../services/api";
+import type { AlertItem } from "../types";
 
 function timeLabel(minutesAgo: number): string {
+  if (minutesAgo === 0) return "now";
   if (minutesAgo < 60) return `${minutesAgo}m ago`;
   const h = Math.floor(minutesAgo / 60);
   const m = minutesAgo % 60;
@@ -19,16 +20,20 @@ const BADGE_CLASS: Record<string, string> = {
   warning: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
 };
 
-const criticalCount = alerts.filter((a) => a.severity === "critical").length;
-
 export function AlertsPage() {
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [onlineCount, setOnlineCount] = useState(0);
 
   useEffect(() => {
     getDevices()
-      .then((devs) => setOnlineCount(devs.filter((d) => d.status !== "offline").length))
+      .then((devs) => {
+        setOnlineCount(devs.filter((d) => d.status !== "offline").length);
+        setAlerts(deriveAlerts(devs));
+      })
       .catch(() => {});
   }, []);
+
+  const criticalCount = alerts.filter((a) => a.severity === "critical").length;
 
   return (
     <div className="space-y-6">
@@ -71,36 +76,42 @@ export function AlertsPage() {
           </p>
         </div>
         <div className="divide-y" style={{ borderColor: "var(--border)" }}>
-          {alerts.map((alert) => (
-            <div
-              key={alert.id}
-              className="flex gap-0 transition hover:bg-c-subtle"
-            >
-              {/* severity bar */}
+          {alerts.length === 0 ? (
+            <p className="px-5 py-8 text-center font-mono text-[12px] text-c-faint">
+              No alerts — all devices healthy.
+            </p>
+          ) : (
+            alerts.map((alert) => (
               <div
-                className="w-1 shrink-0 rounded-l-lg"
-                style={{ backgroundColor: BORDER_COLOR[alert.severity] }}
-              />
-              <div className="flex flex-1 items-start justify-between gap-4 px-5 py-4">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2.5">
-                    <p className="text-[13px] font-semibold text-c-text">{alert.deviceName}</p>
-                    <span
-                      className={[
-                        "rounded-full px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em]",
-                        BADGE_CLASS[alert.severity],
-                      ].join(" ")}
-                    >
-                      {alert.severity}
-                    </span>
+                key={alert.id}
+                className="flex gap-0 transition hover:bg-c-subtle"
+              >
+                {/* severity bar */}
+                <div
+                  className="w-1 shrink-0 rounded-l-lg"
+                  style={{ backgroundColor: BORDER_COLOR[alert.severity] }}
+                />
+                <div className="flex flex-1 items-start justify-between gap-4 px-5 py-4">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2.5">
+                      <p className="text-[13px] font-semibold text-c-text">{alert.deviceName}</p>
+                      <span
+                        className={[
+                          "rounded-full px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em]",
+                          BADGE_CLASS[alert.severity],
+                        ].join(" ")}
+                      >
+                        {alert.severity}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[12px] font-medium text-c-text">{alert.label}</p>
+                    <p className="mt-1 text-[12px] leading-5 text-c-soft">{alert.detail}</p>
                   </div>
-                  <p className="mt-1 text-[12px] font-medium text-c-text">{alert.label}</p>
-                  <p className="mt-1 text-[12px] leading-5 text-c-soft">{alert.detail}</p>
+                  <span className="shrink-0 font-mono text-[11px] text-c-soft">{timeLabel(alert.minutesAgo)}</span>
                 </div>
-                <span className="shrink-0 font-mono text-[11px] text-c-soft">{timeLabel(alert.minutesAgo)}</span>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </div>
     </div>

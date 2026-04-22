@@ -19,7 +19,7 @@ services:
     environment:
       PORT: 4000
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/in_one_touch?schema=public
-      CORS_ORIGIN: http://localhost:5173
+      CORS_ORIGIN: http://localhost:3000,http://localhost:5173,http://localhost:5174
     depends_on:
       - postgres
     ports:
@@ -35,7 +35,7 @@ services:
     depends_on:
       - backend
     ports:
-      - "5173:5173"
+      - "3000:5173"
 
 volumes:
   postgres-data:

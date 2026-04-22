@@ -14,8 +14,7 @@ import { AttentionPanel } from "../components/attention-panel";
 import { FleetCard } from "../components/fleet-card";
 import { SparkLine } from "../components/spark-line";
 import { UptimeHeatmap } from "../components/uptime-heatmap";
-import { getDevices, getReadings } from "../services/api";
-import { alerts } from "../services/mock-data";
+import { deriveAlerts, generateMockData, getDevices, getReadings } from "../services/api";
 import type { Device, DeviceReading, MetricType } from "../types";
 
 // ── constants ────────────────────────────────────────────────
@@ -67,32 +66,45 @@ export function OverviewPage() {
   const [allReadings, setAllReadings] = useState<DeviceReading[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [generated, setGenerated] = useState(false);
+
+  async function loadData() {
+    const devs = await getDevices();
+    setDevices(devs);
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 3_600_000).toISOString();
+    const online = devs.filter((d) => d.status !== "offline");
+    const arrays = await Promise.all(online.map((d) => getReadings(d.id, sevenDaysAgo)));
+    setAllReadings(arrays.flat());
+    return devs;
+  }
 
   useEffect(() => {
-    async function load() {
-      try {
-        const devs = await getDevices();
-        setDevices(devs);
-
-        const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 3_600_000).toISOString();
-        const online = devs.filter((d) => d.status !== "offline");
-        const arrays = await Promise.all(online.map((d) => getReadings(d.id, sevenDaysAgo)));
-        setAllReadings(arrays.flat());
-      } catch {
-        setError("Failed to load fleet data. Is the backend running?");
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
+    loadData()
+      .catch(() => setError("Failed to load fleet data. Is the backend running?"))
+      .finally(() => setLoading(false));
   }, []);
+
+  async function handleGenerate() {
+    setGenerating(true);
+    setGenerated(false);
+    try {
+      await generateMockData(devices);
+      await loadData();
+      setGenerated(true);
+      setTimeout(() => setGenerated(false), 3000);
+    } finally {
+      setGenerating(false);
+    }
+  }
 
   const onlineDevices = useMemo(() => devices.filter((d) => d.status !== "offline"), [devices]);
   const alertDevices = useMemo(
     () => devices.filter((d) => d.status === "warning" || d.status === "critical"),
     [devices],
   );
-  const criticalAlerts = useMemo(() => alerts.filter((a) => a.severity === "critical"), []);
+  const alerts = useMemo(() => deriveAlerts(devices), [devices]);
+  const criticalAlerts = useMemo(() => alerts.filter((a) => a.severity === "critical"), [alerts]);
 
   const avgTemp = useMemo(() => {
     const temps = onlineDevices
@@ -375,15 +387,26 @@ export function OverviewPage() {
 
       {/* ── fleet strip ──────────────────────────────────── */}
       <section>
-        <div className="mb-3 flex items-baseline justify-between">
+        <div className="mb-3 flex items-center justify-between">
           <h2 className="font-['Instrument_Serif'] text-[26px] text-c-text">The fleet</h2>
-          <button
-            type="button"
-            onClick={() => navigate("/devices")}
-            className="font-mono text-[11px] text-c-soft transition-colors hover:text-sage"
-          >
-            all {devices.length} →
-          </button>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={handleGenerate}
+              disabled={generating}
+              className="rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-c-soft transition hover:border-sage/60 hover:text-sage disabled:opacity-40"
+              style={{ borderColor: "var(--border)" }}
+            >
+              {generating ? "Generating…" : generated ? "Generated ✓" : "Generate data"}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/devices")}
+              className="font-mono text-[11px] text-c-soft transition-colors hover:text-sage"
+            >
+              all {devices.length} →
+            </button>
+          </div>
         </div>
         <div className="flex gap-3 overflow-x-auto pb-2">
           {devices.map((device) => (
