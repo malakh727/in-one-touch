@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Device, DeviceReading, MetricType } from "../types";
 import { SignalChart } from "./signal-chart";
-import { NOW } from "../services/mock-data";
+import { getReadings } from "../services/api";
 
 type TimeRange = "1H" | "6H" | "24H" | "7D";
 
@@ -31,37 +31,70 @@ const STATUS_COLOR: Record<string, string> = {
 
 interface DeviceDetailPanelProps {
   device: Device;
-  readings: DeviceReading[];
   onClose: () => void;
 }
 
-export function DeviceDetailPanel({ device, readings, onClose }: DeviceDetailPanelProps) {
-  const metricTypes = [...new Set(readings.map((r) => r.metricType))] as MetricType[];
-  const [metric, setMetric] = useState<MetricType>(metricTypes[0] ?? "temperature");
+export function DeviceDetailPanel({ device, onClose }: DeviceDetailPanelProps) {
   const [range, setRange] = useState<TimeRange>("24H");
+  const [metric, setMetric] = useState<MetricType>("temperature");
+  const [allRangeReadings, setAllRangeReadings] = useState<DeviceReading[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const cutoff = new Date(NOW.getTime() - RANGE_HOURS[range] * 3_600_000);
-  const filtered = readings
-    .filter((r) => r.metricType === metric && new Date(r.timestamp) >= cutoff)
-    .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+  useEffect(() => {
+    setLoading(true);
+    const from = new Date(Date.now() - RANGE_HOURS[range] * 3_600_000).toISOString();
+    getReadings(device.id, from)
+      .then((data) => { setAllRangeReadings(data); setLoading(false); })
+      .catch(() => setLoading(false));
+  }, [device.id, range]);
+
+  const metricTypes = useMemo(
+    () => [...new Set(allRangeReadings.map((r) => r.metricType))] as MetricType[],
+    [allRangeReadings],
+  );
+
+  // If the current metric isn't available in the new data, switch to the first available
+  useEffect(() => {
+    if (metricTypes.length > 0 && !metricTypes.includes(metric)) {
+      setMetric(metricTypes[0]);
+    }
+  }, [metricTypes, metric]);
+
+  const filtered = useMemo(
+    () =>
+      allRangeReadings
+        .filter((r) => r.metricType === metric)
+        .sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
+    [allRangeReadings, metric],
+  );
 
   const values = filtered.map((r) => r.value);
   const latest = values.at(-1) ?? 0;
-  const avg = values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : 0;
+  const avg = values.length
+    ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10
+    : 0;
   const min = values.length ? Math.min(...values) : 0;
   const max = values.length ? Math.max(...values) : 0;
-
   const chartData = filtered.map((r) => ({ timestamp: r.timestamp, value: r.value }));
 
   return (
     <div className="overflow-hidden rounded-lg border bg-c-panel" style={{ borderColor: "var(--border)" }}>
       {/* header */}
-      <div className="flex items-start justify-between border-b px-6 py-4" style={{ borderColor: "var(--border)" }}>
+      <div
+        className="flex items-start justify-between border-b px-6 py-4"
+        style={{ borderColor: "var(--border)" }}
+      >
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.32em] text-c-soft">{device.location}</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.32em] text-c-soft">
+            {device.location}
+          </p>
           <div className="mt-1 flex items-center gap-2">
-            <h2 className="font-['Instrument_Serif'] text-[26px] leading-tight text-c-text">{device.name}</h2>
-            <span className="rounded-[4px] bg-c-subtle px-1.5 py-0.5 font-mono text-[10px] text-c-soft">{device.code}</span>
+            <h2 className="font-['Instrument_Serif'] text-[26px] leading-tight text-c-text">
+              {device.name}
+            </h2>
+            <span className="rounded-[4px] bg-c-subtle px-1.5 py-0.5 font-mono text-[10px] text-c-soft">
+              {device.code}
+            </span>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -128,7 +161,13 @@ export function DeviceDetailPanel({ device, readings, onClose }: DeviceDetailPan
 
         {/* chart */}
         <div className="h-[190px] w-full">
-          <SignalChart data={chartData} color={METRIC_COLOR[metric]} unit={METRIC_UNIT[metric]} />
+          {loading ? (
+            <div className="flex h-full items-center justify-center">
+              <p className="animate-pulse font-mono text-[11px] text-c-soft">Loading…</p>
+            </div>
+          ) : (
+            <SignalChart data={chartData} color={METRIC_COLOR[metric]} unit={METRIC_UNIT[metric]} />
+          )}
         </div>
 
         {/* stat cards */}
@@ -145,7 +184,9 @@ export function DeviceDetailPanel({ device, readings, onClose }: DeviceDetailPan
               style={{ borderColor: "var(--border)" }}
             >
               <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-c-soft">{label}</p>
-              <p className="mt-2 font-['Instrument_Serif'] text-[22px] leading-none text-c-text">{value}</p>
+              <p className="mt-2 font-['Instrument_Serif'] text-[22px] leading-none text-c-text">
+                {value}
+              </p>
             </div>
           ))}
         </div>

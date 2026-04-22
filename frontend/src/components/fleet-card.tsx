@@ -1,6 +1,5 @@
 import type { Device, DeviceReading } from "../types";
 import { SparkLine } from "./spark-line";
-import { NOW } from "../services/mock-data";
 
 const METRIC_COLOR: Record<string, string> = {
   temperature: "#6ea383",
@@ -23,7 +22,7 @@ interface FleetCardProps {
 }
 
 export function FleetCard({ device, readings, onClick }: FleetCardProps) {
-  const last24h = NOW.getTime() - 24 * 3_600_000;
+  const last24h = Date.now() - 24 * 3_600_000;
 
   const tempReadings = readings
     .filter((r) => r.metricType === "temperature" && new Date(r.timestamp).getTime() >= last24h)

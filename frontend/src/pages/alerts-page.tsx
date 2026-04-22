@@ -1,4 +1,6 @@
-import { alerts, devices } from "../services/mock-data";
+import { useEffect, useState } from "react";
+import { getDevices } from "../services/api";
+import { alerts } from "../services/mock-data";
 
 function timeLabel(minutesAgo: number): string {
   if (minutesAgo < 60) return `${minutesAgo}m ago`;
@@ -18,9 +20,16 @@ const BADGE_CLASS: Record<string, string> = {
 };
 
 const criticalCount = alerts.filter((a) => a.severity === "critical").length;
-const onlineCount = devices.filter((d) => d.status !== "offline").length;
 
 export function AlertsPage() {
+  const [onlineCount, setOnlineCount] = useState(0);
+
+  useEffect(() => {
+    getDevices()
+      .then((devs) => setOnlineCount(devs.filter((d) => d.status !== "offline").length))
+      .catch(() => {});
+  }, []);
+
   return (
     <div className="space-y-6">
       <header>

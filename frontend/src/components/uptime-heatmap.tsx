@@ -1,5 +1,4 @@
 import type { DeviceReading } from "../types";
-import { NOW } from "../services/mock-data";
 
 interface UptimeHeatmapProps {
   readings: DeviceReading[];
@@ -49,8 +48,8 @@ export function UptimeHeatmap({ readings, totalDevices }: UptimeHeatmapProps) {
   const cells: CellStatus[] = [];
   for (let d = DAYS - 1; d >= 0; d--) {
     for (let h = 0; h < HOURS_PER_DAY; h++) {
-      const t = new Date(NOW.getTime() - (d * 24 + (HOURS_PER_DAY - 1 - h)) * 3_600_000);
-      if (t > NOW) { cells.push("none"); continue; }
+      const t = new Date(new Date().getTime() - (d * 24 + (HOURS_PER_DAY - 1 - h)) * 3_600_000);
+      if (t > new Date()) { cells.push("none"); continue; }
       const key = `${t.getUTCFullYear()}-${t.getUTCMonth()}-${t.getUTCDate()}-${t.getUTCHours()}`;
       cells.push(worstStatus(byHour.get(key) ?? []));
     }

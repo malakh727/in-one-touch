@@ -1,12 +1,22 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ReferenceLine, Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { AttentionPanel } from "../components/attention-panel";
 import { FleetCard } from "../components/fleet-card";
 import { SparkLine } from "../components/spark-line";
 import { UptimeHeatmap } from "../components/uptime-heatmap";
-import type { MetricType } from "../types";
-import { NOW, alerts, devices, readings } from "../services/mock-data";
+import { getDevices, getReadings } from "../services/api";
+import { alerts } from "../services/mock-data";
+import type { Device, DeviceReading, MetricType } from "../types";
 
 // ── constants ────────────────────────────────────────────────
 type TimeRange = "1H" | "6H" | "24H" | "7D";
@@ -32,33 +42,13 @@ const METRIC_MAX: Record<MetricType, number> = {
   pm25: 15,
   battery: 100,
 };
-
-const DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][NOW.getUTCDay()];
-const DATE_LABEL = `${DOW.toUpperCase()} · ${NOW.getUTCDate()} APR ${NOW.getUTCFullYear()}`;
-const HOUR = NOW.getUTCHours();
-const GREETING_PREFIX = HOUR < 12 ? "Good morning," : HOUR < 17 ? "Good afternoon," : "Good evening,";
-
-const FEATURED_DEVICE = devices[0];
 const FEATURED_METRICS: MetricType[] = ["temperature", "humidity", "co2", "pm25"];
 
-function latestFor(deviceId: number, metric: MetricType) {
-  return readings
-    .filter((r) => r.deviceId === deviceId && r.metricType === metric)
-    .sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
-}
-
-function getChartData(metric: MetricType, rangeHours: number) {
-  const cutoff = new Date(NOW.getTime() - rangeHours * 3_600_000);
-  return readings
-    .filter(
-      (r) =>
-        r.deviceId === FEATURED_DEVICE.id &&
-        r.metricType === metric &&
-        new Date(r.timestamp) >= cutoff,
-    )
-    .sort((a, b) => a.timestamp.localeCompare(b.timestamp))
-    .map((r) => ({ timestamp: r.timestamp, value: r.value }));
-}
+const _now = new Date();
+const DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][_now.getUTCDay()];
+const DATE_LABEL = `${DOW.toUpperCase()} · ${_now.getUTCDate()} APR ${_now.getUTCFullYear()}`;
+const HOUR = _now.getUTCHours();
+const GREETING_PREFIX = HOUR < 12 ? "Good morning," : HOUR < 17 ? "Good afternoon," : "Good evening,";
 
 function formatTickTime(ts: string, rangeHours: number): string {
   const d = new Date(ts);
@@ -73,23 +63,62 @@ export function OverviewPage() {
   const [range, setRange] = useState<TimeRange>("24H");
   const navigate = useNavigate();
 
-  const onlineDevices = useMemo(() => devices.filter((d) => d.status !== "offline"), []);
-  const alertDevices = useMemo(() => devices.filter((d) => d.status === "warning" || d.status === "critical"), []);
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [allReadings, setAllReadings] = useState<DeviceReading[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const devs = await getDevices();
+        setDevices(devs);
+
+        const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 3_600_000).toISOString();
+        const online = devs.filter((d) => d.status !== "offline");
+        const arrays = await Promise.all(online.map((d) => getReadings(d.id, sevenDaysAgo)));
+        setAllReadings(arrays.flat());
+      } catch {
+        setError("Failed to load fleet data. Is the backend running?");
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
+
+  const onlineDevices = useMemo(() => devices.filter((d) => d.status !== "offline"), [devices]);
+  const alertDevices = useMemo(
+    () => devices.filter((d) => d.status === "warning" || d.status === "critical"),
+    [devices],
+  );
   const criticalAlerts = useMemo(() => alerts.filter((a) => a.severity === "critical"), []);
 
   const avgTemp = useMemo(() => {
     const temps = onlineDevices
-      .map((d) => latestFor(d.id, "temperature")?.value)
+      .map(
+        (d) =>
+          allReadings
+            .filter((r) => r.deviceId === d.id && r.metricType === "temperature")
+            .sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0]?.value,
+      )
       .filter((v): v is number => v !== undefined);
-    return temps.length ? Math.round((temps.reduce((a, b) => a + b, 0) / temps.length) * 10) / 10 : null;
-  }, [onlineDevices]);
+    return temps.length
+      ? Math.round((temps.reduce((a, b) => a + b, 0) / temps.length) * 10) / 10
+      : null;
+  }, [onlineDevices, allReadings]);
 
   const avgHumidity = useMemo(() => {
     const vals = onlineDevices
-      .map((d) => latestFor(d.id, "humidity")?.value)
+      .map(
+        (d) =>
+          allReadings
+            .filter((r) => r.deviceId === d.id && r.metricType === "humidity")
+            .sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0]?.value,
+      )
       .filter((v): v is number => v !== undefined);
     return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
-  }, [onlineDevices]);
+  }, [onlineDevices, allReadings]);
 
   const greetingSuffix =
     criticalAlerts.length > 0
@@ -98,29 +127,56 @@ export function OverviewPage() {
         ? ` ${alertDevices.length} device${alertDevices.length > 1 ? "s" : ""} need${alertDevices.length === 1 ? "s" : ""} attention.`
         : " everything's breathing easy.";
 
-  const chartData = useMemo(() => getChartData("temperature", RANGE_HOURS[range]), [range]);
+  const featuredDevice = devices[0] ?? null;
+
+  const chartData = useMemo(() => {
+    if (!featuredDevice) return [];
+    const cutoff = new Date(Date.now() - RANGE_HOURS[range] * 3_600_000);
+    return allReadings
+      .filter(
+        (r) =>
+          r.deviceId === featuredDevice.id &&
+          r.metricType === "temperature" &&
+          new Date(r.timestamp) >= cutoff,
+      )
+      .sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+      .map((r) => ({ timestamp: r.timestamp, value: r.value }));
+  }, [allReadings, range, featuredDevice]);
+
   const tickInterval = Math.max(1, Math.floor(chartData.length / 6));
 
-  const metricLatest = useMemo(
-    () =>
-      FEATURED_METRICS.map((m) => {
-        const latest = latestFor(FEATURED_DEVICE.id, m);
-        const last24 = readings
-          .filter(
-            (r) =>
-              r.deviceId === FEATURED_DEVICE.id &&
-              r.metricType === m &&
-              new Date(r.timestamp).getTime() >= NOW.getTime() - 24 * 3_600_000,
-          )
-          .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
-        return {
-          metric: m,
-          value: latest?.value,
-          sparkValues: last24.slice(-20).map((r) => r.value),
-        };
-      }),
-    [],
-  );
+  const metricLatest = useMemo(() => {
+    if (!featuredDevice) return [];
+    const last24cutoff = Date.now() - 24 * 3_600_000;
+    return FEATURED_METRICS.map((m) => {
+      const deviceReadings = allReadings.filter(
+        (r) => r.deviceId === featuredDevice.id && r.metricType === m,
+      );
+      const latest = deviceReadings.sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
+      const sparkValues = deviceReadings
+        .filter((r) => new Date(r.timestamp).getTime() >= last24cutoff)
+        .sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+        .slice(-20)
+        .map((r) => r.value);
+      return { metric: m, value: latest?.value, sparkValues };
+    });
+  }, [allReadings, featuredDevice]);
+
+  if (loading) {
+    return (
+      <div className="flex h-[60vh] items-center justify-center">
+        <p className="animate-pulse font-mono text-[12px] text-c-soft">Loading fleet data…</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex h-[60vh] items-center justify-center">
+        <p className="font-mono text-[12px] text-clay">{error}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -142,16 +198,14 @@ export function OverviewPage() {
 
       {/* ── KPI row ──────────────────────────────────────── */}
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {/* ONLINE */}
         <div className="rounded-lg border bg-c-panel p-4" style={{ borderColor: "var(--border)" }}>
           <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-c-soft">Online</p>
           <p className="mt-2 text-[28px] font-light leading-none text-c-text">
             {onlineDevices.length}
             <span className="ml-1 text-[16px] text-c-soft">/{devices.length}</span>
           </p>
-          <p className="mt-1.5 font-mono text-[10px] text-sage">+1 today</p>
+          <p className="mt-1.5 font-mono text-[10px] text-sage">fleet active</p>
         </div>
-        {/* ALERTS */}
         <div className="rounded-lg border bg-c-panel p-4" style={{ borderColor: "var(--border)" }}>
           <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-c-soft">Alerts</p>
           <p className="mt-2 text-[28px] font-light leading-none text-clay">
@@ -160,159 +214,160 @@ export function OverviewPage() {
           </p>
           <p className="mt-1.5 font-mono text-[10px] text-clay">{criticalAlerts.length} critical</p>
         </div>
-        {/* AVG TEMP */}
         <div className="rounded-lg border bg-c-panel p-4" style={{ borderColor: "var(--border)" }}>
           <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-c-soft">Avg Temp</p>
           <p className="mt-2 text-[28px] font-light leading-none text-c-text">
             {avgTemp ?? "—"}
             <span className="ml-0.5 text-[16px] text-c-soft">°C</span>
           </p>
-          <p className="mt-1.5 font-mono text-[10px] text-c-soft">↓ 0.2</p>
+          <p className="mt-1.5 font-mono text-[10px] text-c-soft">online devices</p>
         </div>
-        {/* AVG RH */}
         <div className="rounded-lg border bg-c-panel p-4" style={{ borderColor: "var(--border)" }}>
           <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-c-soft">Avg RH</p>
           <p className="mt-2 text-[28px] font-light leading-none text-c-text">
             {avgHumidity ?? "—"}
             <span className="ml-0.5 text-[16px] text-c-soft">%</span>
           </p>
-          <p className="mt-1.5 font-mono text-[10px] text-c-soft">+ 3</p>
+          <p className="mt-1.5 font-mono text-[10px] text-c-soft">online devices</p>
         </div>
       </section>
 
       {/* ── main section ─────────────────────────────────── */}
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_290px]">
-        {/* left: featured chart card */}
-        <div className="rounded-lg border bg-c-panel" style={{ borderColor: "var(--border)" }}>
-          {/* card header */}
-          <div
-            className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4"
-            style={{ borderColor: "var(--border)" }}
-          >
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[15px] font-semibold text-c-text">{FEATURED_DEVICE.name}</span>
-                <span className="rounded-[4px] bg-c-subtle px-1.5 py-0.5 font-mono text-[10px] text-c-soft">
-                  {FEATURED_DEVICE.code}
-                </span>
+        {/* featured chart card */}
+        {featuredDevice && (
+          <div className="rounded-lg border bg-c-panel" style={{ borderColor: "var(--border)" }}>
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4"
+              style={{ borderColor: "var(--border)" }}
+            >
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[15px] font-semibold text-c-text">{featuredDevice.name}</span>
+                  <span className="rounded-[4px] bg-c-subtle px-1.5 py-0.5 font-mono text-[10px] text-c-soft">
+                    {featuredDevice.code}
+                  </span>
+                </div>
+                <p className="mt-0.5 font-mono text-[10px] italic text-c-soft">
+                  Temperature · 7-day history
+                </p>
               </div>
-              <p className="mt-0.5 font-mono text-[10px] italic text-c-soft">Temperature · 7-day history</p>
+              <div className="flex gap-1">
+                {(["1H", "6H", "24H", "7D"] as TimeRange[]).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setRange(r)}
+                    className={[
+                      "rounded-md px-2.5 py-1 font-mono text-[11px] transition",
+                      range === r
+                        ? "bg-c-text text-c-panel"
+                        : "text-c-soft hover:bg-c-subtle hover:text-c-text",
+                    ].join(" ")}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex gap-1">
-              {(["1H", "6H", "24H", "7D"] as TimeRange[]).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRange(r)}
-                  className={[
-                    "rounded-md px-2.5 py-1 font-mono text-[11px] transition",
-                    range === r
-                      ? "bg-c-text text-c-panel"
-                      : "text-c-soft hover:bg-c-subtle hover:text-c-text",
-                  ].join(" ")}
+
+            <div className="h-[240px] px-2 pb-2 pt-4">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 4, right: 16, left: -10, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="main-fill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#6ea383" stopOpacity={0.22} />
+                      <stop offset="95%" stopColor="#6ea383" stopOpacity={0.03} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke="var(--border)" vertical={false} />
+                  <XAxis
+                    dataKey="timestamp"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fontSize: 10, fill: "var(--text-soft)", fontFamily: "IBM Plex Mono, monospace" }}
+                    tickFormatter={(v) => formatTickTime(v, RANGE_HOURS[range])}
+                    interval={tickInterval}
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fontSize: 10, fill: "var(--text-soft)", fontFamily: "IBM Plex Mono, monospace" }}
+                    tickFormatter={(v) => `${v}°`}
+                    width={36}
+                  />
+                  <ReferenceLine
+                    y={METRIC_MAX.temperature}
+                    stroke="#c86a4a"
+                    strokeDasharray="4 4"
+                    strokeWidth={1.2}
+                    label={{
+                      value: "max",
+                      position: "right",
+                      fontSize: 10,
+                      fill: "#c86a4a",
+                      fontFamily: "IBM Plex Mono, monospace",
+                    }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      background: "var(--bg-panel)",
+                      border: "1px solid var(--border)",
+                      borderRadius: 8,
+                      fontSize: 11,
+                      fontFamily: "IBM Plex Mono, monospace",
+                      color: "var(--text)",
+                    }}
+                    labelFormatter={(v) =>
+                      new Date(v as string).toLocaleString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    }
+                    formatter={(v: number) => [`${v}°C`, "temp"]}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="value"
+                    stroke="#6ea383"
+                    strokeWidth={2.2}
+                    fill="url(#main-fill)"
+                    dot={false}
+                    strokeLinecap="round"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="grid grid-cols-4 gap-0 border-t" style={{ borderColor: "var(--border)" }}>
+              {metricLatest.map(({ metric, value, sparkValues }, i) => (
+                <div
+                  key={metric}
+                  className={["flex flex-col gap-2 px-4 py-3", i < 3 ? "border-r" : ""].join(" ")}
+                  style={{ borderColor: "var(--border)" }}
                 >
-                  {r}
-                </button>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-c-soft">
+                    {metric === "pm25" ? "PM2.5" : metric}
+                  </p>
+                  <p className="text-[15px] font-medium text-c-text">
+                    {value ?? "—"}
+                    <span className="ml-0.5 text-[11px] font-normal text-c-soft">
+                      {METRIC_UNIT[metric]}
+                    </span>
+                  </p>
+                  <SparkLine values={sparkValues} color={METRIC_COLOR[metric]} width={80} height={22} />
+                </div>
               ))}
             </div>
           </div>
-
-          {/* chart */}
-          <div className="h-[240px] px-2 pb-2 pt-4">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 4, right: 16, left: -10, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="main-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6ea383" stopOpacity={0.22} />
-                    <stop offset="95%" stopColor="#6ea383" stopOpacity={0.03} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke="var(--border)" vertical={false} />
-                <XAxis
-                  dataKey="timestamp"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 10, fill: "var(--text-soft)", fontFamily: "IBM Plex Mono, monospace" }}
-                  tickFormatter={(v) => formatTickTime(v, RANGE_HOURS[range])}
-                  interval={tickInterval}
-                />
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 10, fill: "var(--text-soft)", fontFamily: "IBM Plex Mono, monospace" }}
-                  tickFormatter={(v) => `${v}°`}
-                  width={36}
-                />
-                <ReferenceLine
-                  y={METRIC_MAX.temperature}
-                  stroke="#c86a4a"
-                  strokeDasharray="4 4"
-                  strokeWidth={1.2}
-                  label={{
-                    value: "max",
-                    position: "right",
-                    fontSize: 10,
-                    fill: "#c86a4a",
-                    fontFamily: "IBM Plex Mono, monospace",
-                  }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    background: "var(--bg-panel)",
-                    border: "1px solid var(--border)",
-                    borderRadius: 8,
-                    fontSize: 11,
-                    fontFamily: "IBM Plex Mono, monospace",
-                    color: "var(--text)",
-                  }}
-                  labelFormatter={(v) =>
-                    new Date(v as string).toLocaleString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })
-                  }
-                  formatter={(v: number) => [`${v}°C`, "temp"]}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="value"
-                  stroke="#6ea383"
-                  strokeWidth={2.2}
-                  fill="url(#main-fill)"
-                  dot={false}
-                  strokeLinecap="round"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* metric mini-cards */}
-          <div className="grid grid-cols-4 gap-0 border-t" style={{ borderColor: "var(--border)" }}>
-            {metricLatest.map(({ metric, value, sparkValues }, i) => (
-              <div
-                key={metric}
-                className={["flex flex-col gap-2 px-4 py-3", i < 3 ? "border-r" : ""].join(" ")}
-                style={{ borderColor: "var(--border)" }}
-              >
-                <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-c-soft">
-                  {metric === "pm25" ? "PM2.5" : metric}
-                </p>
-                <p className="text-[15px] font-medium text-c-text">
-                  {value ?? "—"}
-                  <span className="ml-0.5 text-[11px] font-normal text-c-soft">{METRIC_UNIT[metric]}</span>
-                </p>
-                <SparkLine values={sparkValues} color={METRIC_COLOR[metric]} width={80} height={22} />
-              </div>
-            ))}
-          </div>
-        </div>
+        )}
 
         {/* right column */}
         <div className="flex flex-col gap-4">
           <div className="rounded-lg border bg-c-panel p-4" style={{ borderColor: "var(--border)" }}>
-            <UptimeHeatmap readings={readings} totalDevices={devices.length} />
+            <UptimeHeatmap readings={allReadings} totalDevices={devices.length} />
           </div>
           <AttentionPanel alerts={alerts} maxShown={3} />
         </div>
@@ -335,7 +390,7 @@ export function OverviewPage() {
             <FleetCard
               key={device.id}
               device={device}
-              readings={readings.filter((r) => r.deviceId === device.id)}
+              readings={allReadings.filter((r) => r.deviceId === device.id)}
               onClick={() => navigate("/devices")}
             />
           ))}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createDevice } from "../services/api";
 
 interface FormState {
   name: string;
@@ -12,9 +13,11 @@ export function RegisterDevicePage() {
   const [form, setForm] = useState<FormState>(INITIAL);
   const [saved, setSaved] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
     setSaved(false);
+    setError(null);
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   }
 
@@ -22,10 +25,16 @@ export function RegisterDevicePage() {
     e.preventDefault();
     if (!form.name.trim() || !form.location.trim()) return;
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 700));
-    setSubmitting(false);
-    setSaved(true);
-    setForm(INITIAL);
+    setError(null);
+    try {
+      await createDevice(form.name.trim(), form.location.trim(), form.status);
+      setSaved(true);
+      setForm(INITIAL);
+    } catch {
+      setError("Failed to register device. Is the backend running?");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -36,15 +45,21 @@ export function RegisterDevicePage() {
           Register a device
         </h1>
         <p className="mt-3 max-w-xl text-[13px] leading-6 text-c-soft">
-          Add a new IoT node to the fleet. Once registered, the device will appear in the inventory and begin accepting readings.
+          Add a new IoT node to the fleet. Once registered, the device will appear in the inventory
+          and begin accepting readings.
         </p>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         {/* form */}
-        <div className="overflow-hidden rounded-lg border bg-c-panel" style={{ borderColor: "var(--border)" }}>
+        <div
+          className="overflow-hidden rounded-lg border bg-c-panel"
+          style={{ borderColor: "var(--border)" }}
+        >
           <div className="border-b px-6 py-4" style={{ borderColor: "var(--border)" }}>
-            <p className="font-mono text-[11px] uppercase tracking-[0.32em] text-c-soft">Device details</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.32em] text-c-soft">
+              Device details
+            </p>
           </div>
           <form onSubmit={handleSubmit} className="px-6 py-6">
             <div className="grid gap-5 md:grid-cols-2">
@@ -108,22 +123,34 @@ export function RegisterDevicePage() {
               {saved && (
                 <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-sage">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <path d="M2.5 7l3 3 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    <path
+                      d="M2.5 7l3 3 6-6"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
                   </svg>
                   Device saved
                 </span>
               )}
+              {error && <span className="font-mono text-[11px] text-clay">{error}</span>}
             </div>
           </form>
         </div>
 
         {/* info sidebar */}
         <div className="rounded-lg border bg-c-panel p-5" style={{ borderColor: "var(--border)" }}>
-          <p className="font-mono text-[11px] uppercase tracking-[0.32em] text-c-soft">What happens next</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.32em] text-c-soft">
+            What happens next
+          </p>
           <div className="mt-4 space-y-4">
             {[
               { step: "01", text: "Device appears in the fleet inventory with the assigned status." },
-              { step: "02", text: "Backend starts accepting POST /devices/:id/data readings from the sensor." },
+              {
+                step: "02",
+                text: "Backend starts accepting POST /devices/:id/data readings from the sensor.",
+              },
               { step: "03", text: "Time-series charts populate automatically as readings arrive." },
               { step: "04", text: "Alerts fire if readings cross configured thresholds." },
             ].map(({ step, text }) => (
