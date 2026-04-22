@@ -139,7 +139,11 @@ export function OverviewPage() {
         ? ` ${alertDevices.length} device${alertDevices.length > 1 ? "s" : ""} need${alertDevices.length === 1 ? "s" : ""} attention.`
         : " everything's breathing easy.";
 
-  const featuredDevice = devices[0] ?? null;
+  const featuredDevice = useMemo(() => {
+    if (devices.length === 0) return null;
+    const priority: Record<string, number> = { critical: 3, warning: 2, healthy: 1, offline: 0 };
+    return [...devices].sort((a, b) => (priority[b.status] ?? 0) - (priority[a.status] ?? 0))[0];
+  }, [devices]);
 
   const chartData = useMemo(() => {
     if (!featuredDevice) return [];
@@ -222,7 +226,7 @@ export function OverviewPage() {
           <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-c-soft">Alerts</p>
           <p className="mt-2 text-[28px] font-light leading-none text-clay">
             {alerts.length}
-            <span className="ml-1 text-[16px] text-c-soft">24h</span>
+            <span className="ml-1 text-[16px] text-c-soft">active</span>
           </p>
           <p className="mt-1.5 font-mono text-[10px] text-clay">{criticalAlerts.length} critical</p>
         </div>
