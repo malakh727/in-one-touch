@@ -1,15 +1,18 @@
 # In One Touch — Environmental IoT Dashboard
 
 A full-stack IoT monitoring dashboard. Devices stream environmental readings (temperature, humidity, CO₂, PM2.5) to a REST API; the frontend visualises fleet health, time-series charts, and uptime in real time.
+![Light mode monitoring](/assets/light-mode.png)
+
+![Drak mode monitoring](/assets/dark-mode.png)
 
 ## Stack
 
-| Layer | Technology |
-|-------|-----------|
+| Layer    | Technology                                         |
+| -------- | -------------------------------------------------- |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS, Recharts |
-| Backend | Node.js, Express, TypeScript, Prisma ORM |
-| Database | PostgreSQL 16 |
-| DevOps | Docker, Docker Compose |
+| Backend  | Node.js, Express, TypeScript, Prisma ORM           |
+| Database | PostgreSQL 16                                      |
+| DevOps   | Docker, Docker Compose                             |
 
 ## Quick Start (Docker)
 
@@ -21,11 +24,11 @@ docker compose up --build
 
 Services:
 
-| Service | URL |
-|---------|-----|
-| Frontend | http://localhost:3000 |
+| Service     | URL                       |
+| ----------- | ------------------------- |
+| Frontend    | http://localhost:3000     |
 | Backend API | http://localhost:4000/api |
-| PostgreSQL | localhost:5433 |
+| PostgreSQL  | localhost:5433            |
 
 The backend runs `prisma migrate deploy` automatically on startup.
 
