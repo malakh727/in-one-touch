@@ -64,6 +64,13 @@ CORS_ORIGIN=http://localhost:5174
 DATABASE_URL=postgresql://postgres:postgres@localhost:5433/in_one_touch?schema=public
 ```
 
+```bash
+# frontend/.env
+VITE_API_BASE_URL=http://localhost:4000/api
+```
+
+Production uses `frontend/.env.production` (already committed). Local and production API URLs are handled automatically via Vite's env file precedence.
+
 ### 4. Run migrations and seed
 
 ```bash
