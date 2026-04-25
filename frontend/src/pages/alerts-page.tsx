@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { deriveAlerts, getDevices } from "../services/api";
 import type { AlertItem } from "../types";
 
@@ -82,8 +83,9 @@ export function AlertsPage() {
             </p>
           ) : (
             alerts.map((alert) => (
-              <div
+              <Link
                 key={alert.id}
+                to={`/devices?device=${alert.deviceId}`}
                 className="flex gap-0 transition hover:bg-c-subtle"
               >
                 {/* severity bar */}
@@ -109,7 +111,7 @@ export function AlertsPage() {
                   </div>
                   <span className="shrink-0 font-mono text-[11px] text-c-soft">{timeLabel(alert.minutesAgo)}</span>
                 </div>
-              </div>
+              </Link>
             ))
           )}
         </div>

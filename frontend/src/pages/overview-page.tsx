@@ -269,7 +269,22 @@ export function OverviewPage() {
                   </span>
                 </div>
                 <p className="mt-0.5 font-mono text-[10px] italic text-c-soft">
-                  Temperature · 7-day history
+                  Temperature · 7-day history ·{" "}
+                  <span
+                    className={
+                      featuredDevice.status === "critical"
+                        ? "text-clay"
+                        : featuredDevice.status === "warning"
+                          ? "text-amber-400"
+                          : "text-c-soft"
+                    }
+                  >
+                    {featuredDevice.status === "critical"
+                      ? "most critical device"
+                      : featuredDevice.status === "warning"
+                        ? "needs attention"
+                        : "top device"}
+                  </span>
                 </p>
               </div>
               <div className="flex gap-1">

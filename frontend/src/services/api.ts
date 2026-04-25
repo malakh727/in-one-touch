@@ -78,6 +78,7 @@ export function deriveAlerts(devices: Device[]): AlertItem[] {
     if (d.battery > 0 && d.battery < 15) {
       alerts.push({
         id: id++,
+        deviceId: d.id,
         deviceName: d.name,
         label: "Battery critically low",
         detail: `${d.code} battery at ${d.battery}% — schedule replacement before next maintenance window.`,
@@ -87,6 +88,7 @@ export function deriveAlerts(devices: Device[]): AlertItem[] {
     } else if (d.battery >= 15 && d.battery < 30) {
       alerts.push({
         id: id++,
+        deviceId: d.id,
         deviceName: d.name,
         label: "Battery low",
         detail: `${d.code} battery at ${d.battery}%.`,
@@ -98,6 +100,7 @@ export function deriveAlerts(devices: Device[]): AlertItem[] {
     if (d.status === "offline") {
       alerts.push({
         id: id++,
+        deviceId: d.id,
         deviceName: d.name,
         label: "Device not reporting",
         detail: `${d.code} has gone offline and is not sending readings.`,
@@ -107,6 +110,7 @@ export function deriveAlerts(devices: Device[]): AlertItem[] {
     } else if (d.status === "critical") {
       alerts.push({
         id: id++,
+        deviceId: d.id,
         deviceName: d.name,
         label: "Status critical",
         detail: `${d.code} is reporting a critical condition.`,
@@ -116,6 +120,7 @@ export function deriveAlerts(devices: Device[]): AlertItem[] {
     } else if (d.status === "warning") {
       alerts.push({
         id: id++,
+        deviceId: d.id,
         deviceName: d.name,
         label: "Status warning",
         detail: `${d.code} requires attention.`,

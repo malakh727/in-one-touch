@@ -22,6 +22,7 @@ export interface DeviceReading {
 
 export interface AlertItem {
   id: number;
+  deviceId: number;
   deviceName: string;
   label: string;
   detail: string;

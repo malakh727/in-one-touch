@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { DeviceDetailPanel } from "../components/device-detail-panel";
 import { getDevices } from "../services/api";
 import type { Device } from "../types";
@@ -16,10 +17,19 @@ export function DevicesPage() {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Device | null>(null);
   const detailRef = useRef<HTMLDivElement>(null);
+  const [searchParams] = useSearchParams();
 
   useEffect(() => {
     getDevices()
-      .then((data) => { setDevices(data); setLoading(false); })
+      .then((data) => {
+        setDevices(data);
+        setLoading(false);
+        const preselect = searchParams.get("device");
+        if (preselect) {
+          const match = data.find((d) => d.id === Number(preselect));
+          if (match) setSelected(match);
+        }
+      })
       .catch(() => { setError("Failed to load devices."); setLoading(false); });
   }, []);
 

@@ -32,9 +32,10 @@ export function AttentionPanel({ alerts, maxShown = 4 }: AttentionPanelProps) {
 
       <div className="space-y-2">
         {shown.map((alert) => (
-          <div
+          <Link
             key={alert.id}
-            className="rounded-md bg-c-subtle py-2.5 pl-3 pr-3"
+            to={`/devices?device=${alert.deviceId}`}
+            className="block rounded-md bg-c-subtle py-2.5 pl-3 pr-3 transition hover:brightness-95"
             style={{ borderLeft: `3px solid ${BORDER_COLOR[alert.severity]}` }}
           >
             <div className="flex items-start justify-between gap-2">
@@ -42,7 +43,7 @@ export function AttentionPanel({ alerts, maxShown = 4 }: AttentionPanelProps) {
               <span className="shrink-0 font-mono text-[10px] text-c-soft">{timeLabel(alert.minutesAgo)}</span>
             </div>
             <p className="mt-1 text-[11px] leading-4 text-c-soft">{alert.detail}</p>
-          </div>
+          </Link>
         ))}
       </div>
     </div>
