@@ -3,7 +3,7 @@
 A full-stack IoT monitoring dashboard. Devices stream environmental readings (temperature, humidity, CO₂, PM2.5) to a REST API; the frontend visualises fleet health, time-series charts, and uptime in real time.
 ![Light mode monitoring](/assets/light-mode.png)
 
-![Drak mode monitoring](/assets/dark-mode.png)
+![Dark mode monitoring](/assets/dark-mode.png)
 
 ## Stack
 
