@@ -1,6 +1,8 @@
 # In One Touch — Environmental IoT Dashboard
 
 A full-stack IoT monitoring dashboard. Devices stream environmental readings (temperature, humidity, CO₂, PM2.5) to a REST API; the frontend visualises fleet health, time-series charts, and uptime in real time.
+
+**Live demo:** https://in-one-touchfrontend-production.up.railway.app/
 ![Light mode monitoring](/assets/light-mode.png)
 
 ![Dark mode monitoring](/assets/dark-mode.png)
@@ -245,6 +247,19 @@ The frontend was designed before API integration was complete, using mock data t
 **Prisma in Docker** — The Prisma client must be generated inside the container (not just installed from node_modules) because it includes platform-specific native binaries. Adding `RUN npx prisma generate` to the Dockerfile and `npx prisma migrate deploy` to the startup command resolved this.
 
 **Dead code breaking production builds** — `ts-node-dev` only transpiles files it actually imports, so an unused `store.ts` with stale types compiled fine locally. `tsc` compiles everything in `src/`, surfacing the type error only during the Docker build. Deleting the unused file was the right fix.
+
+---
+
+## Railway Deployment Notes
+
+- The backend runs `prisma migrate deploy` on startup automatically.
+- To seed demo data, update the Railway start command to include
+  `npx prisma db seed` after the migrate step.
+- `CORS_ORIGIN` must be set to the frontend Railway URL in the
+  backend service variables.
+- `VITE_API_BASE_URL` must be set at build time (via `.env.production`)
+  not just as a Railway variable, since Vite bakes env variables
+  during the build step.
 
 ---
 
