@@ -43,12 +43,6 @@ const METRIC_MAX: Record<MetricType, number> = {
 };
 const FEATURED_METRICS: MetricType[] = ["temperature", "humidity", "co2", "pm25"];
 
-const _now = new Date();
-const DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][_now.getUTCDay()];
-const DATE_LABEL = `${DOW.toUpperCase()} · ${_now.getUTCDate()} APR ${_now.getUTCFullYear()}`;
-const HOUR = _now.getUTCHours();
-const GREETING_PREFIX = HOUR < 12 ? "Good morning," : HOUR < 17 ? "Good afternoon," : "Good evening,";
-
 function formatTickTime(ts: string, rangeHours: number): string {
   const d = new Date(ts);
   if (rangeHours <= 6) {
@@ -61,6 +55,16 @@ function formatTickTime(ts: string, rangeHours: number): string {
 export function OverviewPage() {
   const [range, setRange] = useState<TimeRange>("24H");
   const navigate = useNavigate();
+
+  const { DATE_LABEL, GREETING_PREFIX } = useMemo(() => {
+    const now = new Date();
+    const dow = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.getUTCDay()];
+    const hour = now.getUTCHours();
+    return {
+      DATE_LABEL: `${dow.toUpperCase()} · ${now.getUTCDate()} APR ${now.getUTCFullYear()}`,
+      GREETING_PREFIX: hour < 12 ? "Good morning," : hour < 17 ? "Good afternoon," : "Good evening,",
+    };
+  }, []);
 
   const [devices, setDevices] = useState<Device[]>([]);
   const [allReadings, setAllReadings] = useState<DeviceReading[]>([]);

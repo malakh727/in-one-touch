@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { HttpError } from "../lib/http-error";
 import { deviceService } from "../services/device.service";
 import { parseCreateDevice, parseCreateReading } from "../middleware/validators";
 
@@ -23,6 +24,7 @@ export const createDevice = async (request: Request, response: Response, next: N
 export const addDeviceReading = async (request: Request, response: Response, next: NextFunction) => {
   try {
     const deviceId = Number(request.params.id);
+    if (isNaN(deviceId)) throw new HttpError(400, "Device ID must be a number");
     const payload = parseCreateReading(request.body);
     const reading = await deviceService.addReading(deviceId, payload);
     response.status(201).json(reading);
@@ -34,6 +36,7 @@ export const addDeviceReading = async (request: Request, response: Response, nex
 export const listDeviceReadings = async (request: Request, response: Response, next: NextFunction) => {
   try {
     const deviceId = Number(request.params.id);
+    if (isNaN(deviceId)) throw new HttpError(400, "Device ID must be a number");
     const { from, to } = request.query;
     const readings = await deviceService.listReadings(
       deviceId,

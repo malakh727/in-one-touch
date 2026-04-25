@@ -50,8 +50,7 @@ export function RegisterDevicePage() {
         </p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        {/* form */}
+      <div>
         <div
           className="overflow-hidden rounded-lg border bg-c-panel"
           style={{ borderColor: "var(--border)" }}
@@ -139,28 +138,6 @@ export function RegisterDevicePage() {
           </form>
         </div>
 
-        {/* info sidebar */}
-        <div className="rounded-lg border bg-c-panel p-5" style={{ borderColor: "var(--border)" }}>
-          <p className="font-mono text-[11px] uppercase tracking-[0.32em] text-c-soft">
-            What happens next
-          </p>
-          <div className="mt-4 space-y-4">
-            {[
-              { step: "01", text: "Device appears in the fleet inventory with the assigned status." },
-              {
-                step: "02",
-                text: "Backend starts accepting POST /devices/:id/data readings from the sensor.",
-              },
-              { step: "03", text: "Time-series charts populate automatically as readings arrive." },
-              { step: "04", text: "Alerts fire if readings cross configured thresholds." },
-            ].map(({ step, text }) => (
-              <div key={step} className="flex gap-3">
-                <span className="mt-0.5 font-mono text-[11px] text-c-faint">{step}</span>
-                <p className="text-[12px] leading-5 text-c-soft">{text}</p>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );

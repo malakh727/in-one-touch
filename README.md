@@ -30,13 +30,7 @@ Services:
 | Backend API | http://localhost:4000/api |
 | PostgreSQL  | localhost:5433            |
 
-The backend runs `prisma migrate deploy` automatically on startup.
-
-To seed sample data after the containers are up:
-
-```bash
-cd backend && npx prisma db seed
-```
+The backend runs `prisma migrate deploy` and `prisma db seed` automatically on startup — no manual seeding required.
 
 ---
 
@@ -186,9 +180,17 @@ cd backend && npm test
 
 Covers all four device endpoints (list, create, add reading, query readings) with status codes, response shape, edge cases (404 for unknown device, 400 for invalid input), and time-range filter verification. Tests mock Prisma so no database is required.
 
+```bash
+cd backend && npm run test:integration
+```
+
+Integration tests run against a real PostgreSQL database. They require postgres to be running (e.g. `docker compose up postgres -d`) and create a separate `in_one_touch_test` database. Override the connection string with `TEST_DATABASE_URL` if needed.
+
 ---
 
 ## Data Flow
+
+![Sequence diagram](assets/diagram.png)
 
 ```
 Browser (React)

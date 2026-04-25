@@ -126,6 +126,16 @@ describe("POST /api/devices", () => {
 // POST /api/devices/:id/data
 // ---------------------------------------------------------------------------
 describe("POST /api/devices/:id/data", () => {
+  it("returns 400 for a non-numeric device ID", async () => {
+    const res = await request(app).post("/api/devices/abc/data").send({
+      timestamp: "2026-04-22T12:00:00.000Z",
+      value: 22.5,
+      metricType: "temperature",
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/Device ID must be a number/i);
+  });
+
   it("adds a reading and returns 201", async () => {
     (mockPrisma.device.findUnique as jest.Mock).mockResolvedValue(DEVICE_ROW);
     (mockPrisma.deviceReading.create as jest.Mock).mockResolvedValue(READING_ROW);
@@ -191,6 +201,12 @@ describe("POST /api/devices/:id/data", () => {
 // GET /api/devices/:id/data
 // ---------------------------------------------------------------------------
 describe("GET /api/devices/:id/data", () => {
+  it("returns 400 for a non-numeric device ID", async () => {
+    const res = await request(app).get("/api/devices/abc/data");
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/Device ID must be a number/i);
+  });
+
   it("returns 200 with readings array", async () => {
     (mockPrisma.device.findUnique as jest.Mock).mockResolvedValue(DEVICE_ROW);
     (mockPrisma.deviceReading.findMany as jest.Mock).mockResolvedValue([READING_ROW]);

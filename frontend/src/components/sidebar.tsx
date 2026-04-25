@@ -1,4 +1,5 @@
-import { NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import { useTheme } from "../context/theme";
 
 const NAV = [
@@ -58,16 +59,53 @@ const MoonIcon = () => (
     <path d="M11 8A5 5 0 0 1 5 2a5.5 5.5 0 1 0 6 6Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
   </svg>
 );
+function NavItems({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <nav className="flex-1 space-y-0.5 px-2 py-3">
+      {NAV.map(({ to, label, icon }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={to === "/"}
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            [
+              "flex items-center gap-3 rounded-md px-3 py-2 text-[13px] font-medium transition-colors",
+              isActive
+                ? "bg-[var(--nav-active-bg)] text-sage"
+                : "text-c-soft hover:bg-c-subtle hover:text-c-text",
+            ].join(" ")
+          }
+        >
+          <span className="shrink-0">{icon}</span>
+          {label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
 export function Sidebar() {
   const { theme, toggleTheme } = useTheme();
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+
+  // Close drawer on route change
+  useEffect(() => { setOpen(false); }, [location.pathname]);
+
+  // Prevent body scroll when drawer is open
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [open]);
 
   return (
-    <aside
-      className="sticky top-0 flex h-screen w-[190px] shrink-0 flex-col border-r bg-[var(--sidebar-bg)]"
-      style={{ borderColor: "var(--sidebar-border)" }}
-    >
-      {/* logo */}
-      <div className="px-5 pb-4 pt-6">
+    <>
+      {/* ── mobile top bar ───────────────────────────────────── */}
+      <header
+        className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b bg-[var(--sidebar-bg)] px-4 md:hidden"
+        style={{ borderColor: "var(--sidebar-border)" }}
+      >
         <div className="flex items-center gap-2.5">
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-c-text">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -75,51 +113,113 @@ export function Sidebar() {
               <circle cx="7" cy="7" r="5.5" stroke="var(--bg-panel)" strokeWidth="1.2" />
             </svg>
           </div>
-          <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold leading-none text-c-text">In One Touch</p>
-            <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.3em] text-c-soft">Environmental IoT</p>
+          <p className="text-[13px] font-semibold text-c-text">In One Touch</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex h-8 w-8 items-center justify-center rounded-md text-c-soft transition-colors hover:bg-c-subtle hover:text-c-text"
+          aria-label="Open menu"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      {/* ── drawer backdrop ──────────────────────────────────── */}
+      {open && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 md:hidden"
+          onClick={() => setOpen(false)}
+        />
+      )}
+
+      {/* ── slide-in drawer ──────────────────────────────────── */}
+      <div
+        className={[
+          "fixed inset-y-0 left-0 z-50 flex w-[220px] flex-col border-r bg-[var(--sidebar-bg)] transition-transform duration-200 md:hidden",
+          open ? "translate-x-0" : "-translate-x-full",
+        ].join(" ")}
+        style={{ borderColor: "var(--sidebar-border)" }}
+      >
+        <div className="flex items-center justify-between px-5 pb-4 pt-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-c-text">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <circle cx="7" cy="7" r="2.5" fill="var(--bg-panel)" />
+                <circle cx="7" cy="7" r="5.5" stroke="var(--bg-panel)" strokeWidth="1.2" />
+              </svg>
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-semibold leading-none text-c-text">In One Touch</p>
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.3em] text-c-soft">Environmental IoT</p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="flex h-7 w-7 items-center justify-center rounded-md text-c-soft transition-colors hover:bg-c-subtle hover:text-c-text"
+            aria-label="Close menu"
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div className="mx-4 h-px bg-c-border" />
+        <NavItems onNavigate={() => setOpen(false)} />
+        <div className="mx-4 h-px bg-c-border" />
+        <div className="px-4 pb-5 pt-4">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="flex items-center gap-2 rounded-md px-2.5 py-1.5 font-mono text-[10px] text-c-soft transition-colors hover:bg-c-subtle hover:text-c-text"
+          >
+            {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+            {theme === "dark" ? "Light mode" : "Dark mode"}
+          </button>
         </div>
       </div>
 
-      <div className="mx-4 h-px bg-c-border" />
+      {/* ── desktop sidebar (md+) ───────────────────────────── */}
+      <aside
+        className="sticky top-0 hidden h-screen w-[190px] shrink-0 flex-col border-r bg-[var(--sidebar-bg)] md:flex"
+        style={{ borderColor: "var(--sidebar-border)" }}
+      >
+        <div className="px-5 pb-4 pt-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-c-text">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <circle cx="7" cy="7" r="2.5" fill="var(--bg-panel)" />
+                <circle cx="7" cy="7" r="5.5" stroke="var(--bg-panel)" strokeWidth="1.2" />
+              </svg>
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-semibold leading-none text-c-text">In One Touch</p>
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.3em] text-c-soft">Environmental IoT</p>
+            </div>
+          </div>
+        </div>
 
-      {/* navigation */}
-      <nav className="flex-1 px-2 py-3 space-y-0.5">
-        {NAV.map(({ to, label, icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === "/"}
-            className={({ isActive }) =>
-              [
-                "flex items-center gap-3 rounded-md px-3 py-2 text-[13px] font-medium transition-colors",
-                isActive
-                  ? "bg-[var(--nav-active-bg)] text-sage"
-                  : "text-c-soft hover:bg-c-subtle hover:text-c-text",
-              ].join(" ")
-            }
+        <div className="mx-4 h-px bg-c-border" />
+
+        <NavItems />
+
+        <div className="mx-4 h-px bg-c-border" />
+
+        <div className="px-4 pb-5 pt-4">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={theme === "dark" ? "Switch to light" : "Switch to dark"}
+            className="flex items-center gap-2 rounded-md px-2.5 py-1.5 font-mono text-[10px] text-c-soft transition-colors hover:bg-c-subtle hover:text-c-text"
           >
-            <span className="shrink-0">{icon}</span>
-            {label}
-          </NavLink>
-        ))}
-      </nav>
-
-      <div className="mx-4 h-px bg-c-border" />
-
-      {/* theme toggle */}
-      <div className="px-4 pb-5 pt-4">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          title={theme === "dark" ? "Switch to light" : "Switch to dark"}
-          className="flex items-center gap-2 rounded-md px-2.5 py-1.5 font-mono text-[10px] text-c-soft transition-colors hover:bg-c-subtle hover:text-c-text"
-        >
-          {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-          {theme === "dark" ? "Light mode" : "Dark mode"}
-        </button>
-      </div>
-    </aside>
+            {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+            {theme === "dark" ? "Light mode" : "Dark mode"}
+          </button>
+        </div>
+      </aside>
+    </>
   );
 }
