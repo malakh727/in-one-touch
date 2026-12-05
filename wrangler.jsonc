@@ -1,0 +1,27 @@
+// Cloudflare Worker: serves the React build (frontend/dist) and runs the
+// Express API (backend/src/worker.ts) for /api/*. See DEPLOY.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "in-one-touch",
+  "main": "backend/src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "frontend/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // Replace with the id printed by `npx wrangler hyperdrive create` (DEPLOY.md, step 2).
+      "id": "00000000000000000000000000000000",
+      // `wrangler dev` connects here instead of Hyperdrive (the docker-compose database).
+      // Override with CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
+      "localConnectionString": "postgresql://postgres:postgres@localhost:5433/in_one_touch"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

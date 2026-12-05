@@ -12,6 +12,7 @@
     "test": "jest --runInBand",
     "pretest:integration": "npm run prisma:generate",
     "test:integration": "jest --config jest.integration.config.ts --runInBand",
+    "typecheck:worker": "wrangler types --config ../wrangler.jsonc worker-configuration.d.ts && tsc -p tsconfig.worker.json",
     "prisma:generate": "prisma generate --no-hints",
     "prisma:migrate": "prisma migrate dev"
   },

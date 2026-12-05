@@ -23,6 +23,7 @@ app.get("/", (_request, response) => {
 });
 
 app.use("/health", healthRouter);
+app.use("/api/health", healthRouter); // On Cloudflare only /api/* reaches the API
 app.use("/api/devices", deviceRouter);
 
 app.use(notFoundHandler);
