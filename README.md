@@ -2,7 +2,8 @@
 
 A full-stack IoT monitoring dashboard. Devices stream environmental readings (temperature, humidity, CO₂, PM2.5) to a REST API; the frontend visualises fleet health, time-series charts, and uptime in real time.
 
-**Live demo:** https://in-one-touchfrontend-production.up.railway.app/
+**Live demo:** coming soon — see [DEPLOY.md](DEPLOY.md)
+
 ![Light mode monitoring](/assets/light-mode.png)
 
 ![Dark mode monitoring](/assets/dark-mode.png)
@@ -12,9 +13,9 @@ A full-stack IoT monitoring dashboard. Devices stream environmental readings (te
 | Layer    | Technology                                         |
 | -------- | -------------------------------------------------- |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS, Recharts |
-| Backend  | Node.js, Express, TypeScript, Prisma ORM           |
-| Database | PostgreSQL 16                                      |
-| DevOps   | Docker, Docker Compose                             |
+| Backend  | Node.js, Express 5, TypeScript, Prisma ORM 7       |
+| Database | PostgreSQL 16 (local), Neon + Hyperdrive (cloud)   |
+| DevOps   | Docker, Docker Compose, Cloudflare Workers         |
 
 ## Quick Start (Docker)
 
@@ -40,7 +41,7 @@ The backend runs `prisma migrate deploy` and `prisma db seed` automatically on s
 
 ### Prerequisites
 
-- Node.js 22+
+- Node.js 22.12+ (24 recommended)
 - Docker (for PostgreSQL) or a local PostgreSQL instance
 
 ### 1. Install dependencies
@@ -69,7 +70,7 @@ DATABASE_URL=postgresql://postgres:postgres@localhost:5433/in_one_touch?schema=p
 VITE_API_BASE_URL=http://localhost:4000/api
 ```
 
-Production uses `frontend/.env.production` (already committed). Local and production API URLs are handled automatically via Vite's env file precedence.
+Production builds use `frontend/.env.production` (committed), which sets `VITE_API_BASE_URL=/api`: in production the API is served from the same origin as the frontend. Local and production API URLs are handled automatically via Vite's env file precedence.
 
 ### 4. Run migrations and seed
 
@@ -89,9 +90,13 @@ npm run dev:backend
 npm run dev:frontend
 ```
 
+`dev:backend`, `build` and `test` generate the Prisma client first (Prisma 7 does not generate it on install).
+
 ---
 
 ## API Reference
+
+`GET /api/health` returns `{"status":"ok", ...}` (also available as `/health`).
 
 ### `GET /api/devices`
 
@@ -257,16 +262,15 @@ The frontend was designed before API integration was complete, using mock data t
 
 ---
 
-## Railway Deployment Notes
+## Deployment
 
-- The backend runs `prisma migrate deploy` on startup automatically.
-- To seed demo data, update the Railway start command to include
-  `npx prisma db seed` after the migrate step.
-- `CORS_ORIGIN` must be set to the frontend Railway URL in the
-  backend service variables.
-- `VITE_API_BASE_URL` must be set at build time (via `.env.production`)
-  not just as a Railway variable, since Vite bakes env variables
-  during the build step.
+The app is set up to run on Cloudflare's free plan as **one Worker**:
+
+- The Worker serves the React build as static assets, with a single-page-app fallback.
+- Requests to `/api/*` run the same Express app (`backend/src/worker.ts`) through Cloudflare's Node.js compatibility.
+- PostgreSQL runs on Neon and is reached through Cloudflare Hyperdrive. Prisma 7 connects with the `pg` driver adapter.
+
+Configuration lives in [`wrangler.jsonc`](wrangler.jsonc). Setup, dashboard settings and local `wrangler dev` are covered in **[DEPLOY.md](DEPLOY.md)**.
 
 ---
 
@@ -278,7 +282,10 @@ The frontend was designed before API integration was complete, using mock data t
 │   ├── prisma/
 │   │   ├── schema.prisma      # Device + DeviceReading models
 │   │   └── seed.ts            # 10 devices · 7 days of readings
+│   ├── prisma.config.ts       # Prisma CLI config (DATABASE_URL, seed)
 │   ├── src/
+│   │   ├── server.ts          # Node.js entry
+│   │   ├── worker.ts          # Cloudflare Worker entry
 │   │   ├── controllers/       # Route handlers
 │   │   ├── services/          # Business logic (Prisma queries)
 │   │   ├── middleware/        # Validation, error handling
@@ -291,5 +298,6 @@ The frontend was designed before API integration was complete, using mock data t
 │   │   └── services/api.ts    # Axios API client
 │   └── Dockerfile
 ├── docker-compose.yml
-└── explain.md                 # Implementation rationale
+├── wrangler.jsonc             # Cloudflare Worker config
+└── DEPLOY.md                  # Cloudflare deployment guide
 ```
