@@ -6,6 +6,21 @@ dist
 .env.*.local
 coverage
 .turbo
-backend/generated
+backend/src/generated
 backend/prisma/dev.db
 backend/prisma/dev.db-journal
+
+# TypeScript build output (tsc -b writes to frontend/node_modules/.tmp)
+*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+frontend/tailwind.config.js
+frontend/tailwind.config.d.ts
+
+# Editor/agent leftovers
+.codex
+
+# Cloudflare / wrangler
+.wrangler
+.dev.vars*
+backend/worker-configuration.d.ts

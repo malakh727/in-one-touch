@@ -8,4 +8,11 @@ describe("health endpoint", () => {
     expect(response.status).toBe(200);
     expect(response.body.status).toBe("ok");
   });
+
+  it("is also served under /api (the only path the Cloudflare Worker routes to the API)", async () => {
+    const response = await request(app).get("/api/health");
+
+    expect(response.status).toBe(200);
+    expect(response.body.status).toBe("ok");
+  });
 });

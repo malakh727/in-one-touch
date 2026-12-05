@@ -1,10 +1,26 @@
+// Two copies of the same client. They differ only in how the query compiler
+// (WebAssembly) is loaded, so each runtime gets the build it can run.
+
+// Node.js: server.ts, tests, seed, Docker.
 generator client {
-  provider = "prisma-client-js"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = ""
 }
 
+// Cloudflare Workers: worker.ts.
+generator worker {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma-worker"
+  runtime             = "workerd"
+  importFileExtension = ""
+}
+
+// The connection URL lives in prisma.config.ts (CLI) and in the code that
+// creates the client (driver adapter).
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model Device {

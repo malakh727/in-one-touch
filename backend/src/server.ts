@@ -1,3 +1,4 @@
+import "./lib/prisma-node";
 import { app } from "./app";
 import { env } from "./lib/env";
 

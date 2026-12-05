@@ -20,6 +20,8 @@
   ],
   "exclude": [
     "dist",
-    "node_modules"
+    "node_modules",
+    "src/worker.ts",
+    "src/generated/prisma-worker"
   ]
 }
